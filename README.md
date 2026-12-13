@@ -31,7 +31,7 @@ AI Education Assistant is a beginner-friendly learning tool designed to make cod
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18 or later recommended)
+- [Node.js](https://nodejs.org/) (v22.12 or later; v24 recommended)
 - npm
 
 ### Local Development
