@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../lib/i18n';
 import { explainQuestion, getAllTopics } from '../lib/explainQuestion';
 import { QuestionForm } from '../components/QuestionForm';
@@ -8,21 +9,26 @@ import type { TopicResponse } from '../types/content';
 
 export default function AskPage() {
   const { language } = useLanguage();
-  const [resultId, setResultId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [searched, setSearched] = useState(false);
 
   const allTopics = getAllTopics(language);
-  // Look up by id so the answer follows the current language.
+  // The topic lives in the URL (?topic=id) so Learning Path links can open it,
+  // and looking it up by id keeps the answer in the current language.
+  const resultId = searchParams.get('topic');
   const result = allTopics.find((t) => t.id === resultId) ?? null;
 
-  const handleSubmit = (query: string) => {
-    setResultId(explainQuestion(query, language)?.id ?? null);
+  const showTopic = (topicId: string | null) => {
+    setSearchParams(topicId ? { topic: topicId } : {}, { replace: true });
     setSearched(true);
   };
 
+  const handleSubmit = (query: string) => {
+    showTopic(explainQuestion(query, language)?.id ?? null);
+  };
+
   const handleTopicClick = (topicId: string) => {
-    setResultId(topicId);
-    setSearched(true);
+    showTopic(topicId);
   };
 
   const buildSections = (r: TopicResponse) => [
