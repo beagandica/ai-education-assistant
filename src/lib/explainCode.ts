@@ -84,6 +84,16 @@ interface LinePattern {
 }
 
 const LINE_PATTERNS: LinePattern[] = [
+  // Arrow function. Checked before plain variables so it is not described as a value.
+  {
+    pattern: /^\s*(?:const|let|var)\s+(\w+)\s*=\s*(?:async\s+)?(?:\(([^)]*)\)|(\w+))\s*=>/,
+    explain: (m, lang) => {
+      const params = (m[2] ?? m[3] ?? '').trim();
+      return t(lang,
+        `Defines an arrow function named "${m[1]}"${params ? ` with parameters: ${params}` : ''}.`,
+        `Define una función flecha llamada "${m[1]}"${params ? ` con los parámetros: ${params}` : ''}.`);
+    },
+  },
   // Variable declarations (JS)
   {
     pattern: /^\s*(let|const|var)\s+(\w+)\s*=\s*(.+?)\s*;?\s*$/,
@@ -104,13 +114,6 @@ const LINE_PATTERNS: LinePattern[] = [
     explain: (m, lang) => t(lang,
       `Defines a function named "${m[1]}"${m[2].trim() ? ` that takes parameters: ${m[2].trim()}` : ' with no parameters'}.`,
       `Define una función llamada "${m[1]}"${m[2].trim() ? ` que recibe los parámetros: ${m[2].trim()}` : ' sin parámetros'}.`),
-  },
-  // Arrow function
-  {
-    pattern: /^\s*(?:const|let|var)\s+(\w+)\s*=\s*\(?([^)]*)\)?\s*=>/,
-    explain: (m, lang) => t(lang,
-      `Defines an arrow function named "${m[1]}"${m[2].trim() ? ` with parameters: ${m[2].trim()}` : ''}.`,
-      `Define una función flecha llamada "${m[1]}"${m[2].trim() ? ` con los parámetros: ${m[2].trim()}` : ''}.`),
   },
   // Python def
   {
@@ -182,19 +185,19 @@ const LINE_PATTERNS: LinePattern[] = [
       `Runs this block if none of the previous conditions were true.`,
       `Ejecuta este bloque si ninguna de las condiciones anteriores fue verdadera.`),
   },
+  // for...of / for...in (JS). Checked before the general for loop.
+  {
+    pattern: /^\s*for\s*\(\s*(?:let|const|var)\s+(\w+)\s+(of|in)\s+(.+?)\s*\)\s*\{?\s*$/,
+    explain: (m, lang) => t(lang,
+      `Loops through each item "${m[1]}" ${m[2]} ${m[3].trim()}.`,
+      `Recorre cada ${m[2] === 'of' ? 'elemento' : 'clave'} "${m[1]}" de ${m[3].trim()}.`),
+  },
   // for (JS)
   {
     pattern: /^\s*for\s*\((.+)\)\s*\{?\s*$/,
     explain: (m, lang) => t(lang,
       `Starts a for loop with: ${m[1].trim()}.`,
       `Empieza un bucle for con: ${m[1].trim()}.`),
-  },
-  // for...of / for...in (JS)
-  {
-    pattern: /^\s*for\s*\(\s*(?:let|const|var)\s+(\w+)\s+(of|in)\s+(.+?)\s*\)\s*\{?\s*$/,
-    explain: (m, lang) => t(lang,
-      `Loops through each item "${m[1]}" ${m[2]} ${m[3].trim()}.`,
-      `Recorre cada ${m[2] === 'of' ? 'elemento' : 'clave'} "${m[1]}" de ${m[3].trim()}.`),
   },
   // for (Python)
   {

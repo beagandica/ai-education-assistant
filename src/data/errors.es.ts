@@ -3,7 +3,7 @@ import type { ErrorResponse } from '../types/content';
 export const errorsEs: ErrorResponse[] = [
   {
     id: 'js-not-defined',
-    pattern: '(ReferenceError:.*is not defined|is not defined)',
+    pattern: '(ReferenceError:.*is not defined|^(?!.*NameError).*is not defined)',
     title: 'ReferenceError: La variable no está definida',
     whatItMeans:
       'Intentaste usar un nombre de variable o función que no existe en el alcance actual. JavaScript lo buscó pero no lo encontró en ningún lugar.',
