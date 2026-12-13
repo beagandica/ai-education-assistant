@@ -25,6 +25,7 @@ AI Education Assistant is a beginner-friendly learning tool designed to make cod
 | Language     | TypeScript                        |
 | Routing      | React Router                      |
 | Styling      | CSS (no framework)                |
+| Testing      | [Vitest](https://vitest.dev/)     |
 | Hosting      | GitHub Pages                      |
 
 ## Getting Started
@@ -44,6 +45,14 @@ npm run dev
 ```
 
 The development server will start at `http://localhost:5173`.
+
+## Testing
+
+```bash
+npm test
+```
+
+Tests cover the explainers (Ask a Question, Explain Code, Explain Error) and check that English and Spanish content stay in sync. They run on every deploy, so add or update a test when you add content. For example, add a real error message to `src/lib/explainError.test.ts` when you add a new error explanation.
 
 ## Building for Production
 
