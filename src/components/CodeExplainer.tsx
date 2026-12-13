@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { useLanguage } from '../lib/i18n';
 import { explainCode } from '../lib/explainCode';
-import type { CodeExplanation } from '../types/content';
 import './CodeExplainer.css';
 
 export function CodeExplainer() {
   const { language } = useLanguage();
   const [code, setCode] = useState('');
-  const [result, setResult] = useState<CodeExplanation | null>(null);
+  const [submittedCode, setSubmittedCode] = useState<string | null>(null);
+  // Explain on each render so the result follows the current language.
+  const result = submittedCode ? explainCode(submittedCode, language) : null;
 
   const handleSubmit = () => {
     const trimmed = code.trim();
     if (!trimmed) return;
-    setResult(explainCode(trimmed));
+    setSubmittedCode(trimmed);
   };
 
   return (

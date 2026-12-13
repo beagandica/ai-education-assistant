@@ -1,4 +1,4 @@
-import type { CodeExplanation } from '../types/content';
+import type { CodeExplanation, Language } from '../types/content';
 
 export type { CodeExplanation };
 
@@ -39,219 +39,281 @@ function detectLanguage(code: string): string {
 // ── Concept detection ───────────────────────────────────────────────
 
 interface ConceptRule {
-  name: string;
+  id: string;
+  label: Record<Language, string>;
   pattern: RegExp;
 }
 
 const CONCEPT_RULES: ConceptRule[] = [
-  { name: 'variables',            pattern: /\b(let|const|var)\s+\w+|^\s*\w+\s*=/m },
-  { name: 'functions',            pattern: /\bfunction\s+\w+|\bdef\s+\w+/ },
-  { name: 'arrow functions',      pattern: /=>/ },
-  { name: 'conditionals',         pattern: /\bif\s*[\s(]|\belif\b|\belse\b/ },
-  { name: 'for loops',            pattern: /\bfor\s*[\s(]/ },
-  { name: 'while loops',          pattern: /\bwhile\s*[\s(]/ },
-  { name: 'arrays / lists',       pattern: /\[.*,.*\]|\.(push|pop|shift|map|filter|forEach|find|reduce)\s*\(|\.append\s*\(/ },
-  { name: 'objects / dicts',      pattern: /\{[^}]*:\s*[^}]+\}/ },
-  { name: 'console output',       pattern: /console\.(log|warn|error|info)\s*\(/ },
-  { name: 'print output',         pattern: /\bprint\s*\(/ },
-  { name: 'string templates',     pattern: /`[^`]*\$\{|f"[^"]*\{|f'[^']*\{/ },
-  { name: 'classes',              pattern: /\bclass\s+\w+/ },
-  { name: 'imports',              pattern: /\bimport\s+|\bfrom\s+\w+\s+import\b|\brequire\s*\(/ },
-  { name: 'return statements',    pattern: /\breturn\s/ },
-  { name: 'error handling',       pattern: /\btry\s*[{:]|\bcatch\s*\(|\bexcept\s/ },
-  { name: 'list comprehensions',  pattern: /\[\s*\w+.*\bfor\s+\w+\s+in\b.*\]/ },
-  { name: 'DOM manipulation',     pattern: /document\.(getElementById|querySelector|createElement)/ },
-  { name: 'array methods',        pattern: /\.(map|filter|reduce|forEach|find|some|every)\s*\(/ },
-  { name: 'spread / rest',        pattern: /\.{3}\w+/ },
-  { name: 'destructuring',        pattern: /(?:const|let|var)\s*[[{]/ },
+  { id: 'variables',           label: { en: 'variables',           es: 'variables' },                    pattern: /\b(let|const|var)\s+\w+|^\s*\w+\s*=/m },
+  { id: 'functions',           label: { en: 'functions',           es: 'funciones' },                    pattern: /\bfunction\s+\w+|\bdef\s+\w+/ },
+  { id: 'arrow-functions',     label: { en: 'arrow functions',     es: 'funciones flecha' },             pattern: /=>/ },
+  { id: 'conditionals',        label: { en: 'conditionals',        es: 'condicionales' },                pattern: /\bif\s*[\s(]|\belif\b|\belse\b/ },
+  { id: 'for-loops',           label: { en: 'for loops',           es: 'bucles for' },                   pattern: /\bfor\s*[\s(]/ },
+  { id: 'while-loops',         label: { en: 'while loops',         es: 'bucles while' },                 pattern: /\bwhile\s*[\s(]/ },
+  { id: 'arrays',              label: { en: 'arrays / lists',      es: 'arreglos / listas' },            pattern: /\[.*,.*\]|\.(push|pop|shift|map|filter|forEach|find|reduce)\s*\(|\.append\s*\(/ },
+  { id: 'objects',             label: { en: 'objects / dicts',     es: 'objetos / diccionarios' },       pattern: /\{[^}]*:\s*[^}]+\}/ },
+  { id: 'console-output',      label: { en: 'console output',      es: 'salida en consola' },            pattern: /console\.(log|warn|error|info)\s*\(/ },
+  { id: 'print-output',        label: { en: 'print output',        es: 'salida con print' },             pattern: /\bprint\s*\(/ },
+  { id: 'string-templates',    label: { en: 'string templates',    es: 'plantillas de texto' },          pattern: /`[^`]*\$\{|f"[^"]*\{|f'[^']*\{/ },
+  { id: 'classes',             label: { en: 'classes',             es: 'clases' },                       pattern: /\bclass\s+\w+/ },
+  { id: 'imports',             label: { en: 'imports',             es: 'importaciones' },                pattern: /\bimport\s+|\bfrom\s+\w+\s+import\b|\brequire\s*\(/ },
+  { id: 'return',              label: { en: 'return statements',   es: 'sentencias return' },            pattern: /\breturn\s/ },
+  { id: 'error-handling',      label: { en: 'error handling',      es: 'manejo de errores' },            pattern: /\btry\s*[{:]|\bcatch\s*\(|\bexcept\s/ },
+  { id: 'list-comprehensions', label: { en: 'list comprehensions', es: 'comprensiones de listas' },      pattern: /\[\s*\w+.*\bfor\s+\w+\s+in\b.*\]/ },
+  { id: 'dom',                 label: { en: 'DOM manipulation',    es: 'manipulación del DOM' },         pattern: /document\.(getElementById|querySelector|createElement)/ },
+  { id: 'array-methods',       label: { en: 'array methods',       es: 'métodos de arreglos' },          pattern: /\.(map|filter|reduce|forEach|find|some|every)\s*\(/ },
+  { id: 'spread-rest',         label: { en: 'spread / rest',       es: 'spread / rest' },                pattern: /\.{3}\w+/ },
+  { id: 'destructuring',       label: { en: 'destructuring',       es: 'desestructuración' },            pattern: /(?:const|let|var)\s*[[{]/ },
 ];
 
-function detectConcepts(code: string): string[] {
-  const found: string[] = [];
-  for (const rule of CONCEPT_RULES) {
-    if (rule.pattern.test(code) && !found.includes(rule.name)) {
-      found.push(rule.name);
-    }
-  }
-  return found;
+function detectConcepts(code: string): ConceptRule[] {
+  return CONCEPT_RULES.filter((rule) => rule.pattern.test(code));
 }
 
 // ── Line-by-line explanation ────────────────────────────────────────
 
+/** Picks the English or Spanish text for the current language. */
+function t(lang: Language, en: string, es: string): string {
+  return lang === 'es' ? es : en;
+}
+
 interface LinePattern {
   pattern: RegExp;
-  explain: (match: RegExpMatchArray, line: string) => string;
+  explain: (match: RegExpMatchArray, lang: Language) => string;
 }
 
 const LINE_PATTERNS: LinePattern[] = [
   // Variable declarations (JS)
   {
     pattern: /^\s*(let|const|var)\s+(\w+)\s*=\s*(.+?)\s*;?\s*$/,
-    explain: (m) => `Declares a ${m[1] === 'const' ? 'constant' : 'variable'} "${m[2]}" and assigns it the value ${m[3].trim()}.`,
+    explain: (m, lang) => t(lang,
+      `Declares a ${m[1] === 'const' ? 'constant' : 'variable'} "${m[2]}" and assigns it the value ${m[3].trim()}.`,
+      `Declara una ${m[1] === 'const' ? 'constante' : 'variable'} "${m[2]}" y le asigna el valor ${m[3].trim()}.`),
   },
   // Python assignment
   {
     pattern: /^\s*(\w+)\s*=\s*(.+?)\s*$/,
-    explain: (m) => `Assigns the value ${m[2].trim()} to the variable "${m[1]}".`,
+    explain: (m, lang) => t(lang,
+      `Assigns the value ${m[2].trim()} to the variable "${m[1]}".`,
+      `Asigna el valor ${m[2].trim()} a la variable "${m[1]}".`),
   },
   // Function declaration (JS)
   {
     pattern: /^\s*function\s+(\w+)\s*\(([^)]*)\)\s*\{?\s*$/,
-    explain: (m) => `Defines a function named "${m[1]}"${m[2].trim() ? ` that takes parameters: ${m[2].trim()}` : ' with no parameters'}.`,
+    explain: (m, lang) => t(lang,
+      `Defines a function named "${m[1]}"${m[2].trim() ? ` that takes parameters: ${m[2].trim()}` : ' with no parameters'}.`,
+      `Define una función llamada "${m[1]}"${m[2].trim() ? ` que recibe los parámetros: ${m[2].trim()}` : ' sin parámetros'}.`),
   },
   // Arrow function
   {
     pattern: /^\s*(?:const|let|var)\s+(\w+)\s*=\s*\(?([^)]*)\)?\s*=>/,
-    explain: (m) => `Defines an arrow function named "${m[1]}"${m[2].trim() ? ` with parameters: ${m[2].trim()}` : ''}.`,
+    explain: (m, lang) => t(lang,
+      `Defines an arrow function named "${m[1]}"${m[2].trim() ? ` with parameters: ${m[2].trim()}` : ''}.`,
+      `Define una función flecha llamada "${m[1]}"${m[2].trim() ? ` con los parámetros: ${m[2].trim()}` : ''}.`),
   },
   // Python def
   {
     pattern: /^\s*def\s+(\w+)\s*\(([^)]*)\)\s*:/,
-    explain: (m) => `Defines a function named "${m[1]}"${m[2].trim() ? ` that takes parameters: ${m[2].trim()}` : ' with no parameters'}.`,
+    explain: (m, lang) => t(lang,
+      `Defines a function named "${m[1]}"${m[2].trim() ? ` that takes parameters: ${m[2].trim()}` : ' with no parameters'}.`,
+      `Define una función llamada "${m[1]}"${m[2].trim() ? ` que recibe los parámetros: ${m[2].trim()}` : ' sin parámetros'}.`),
   },
   // Python class
   {
     pattern: /^\s*class\s+(\w+)(?:\(([^)]*)\))?\s*:/,
-    explain: (m) => `Defines a class named "${m[1]}"${m[2] ? ` that inherits from ${m[2]}` : ''}.`,
+    explain: (m, lang) => t(lang,
+      `Defines a class named "${m[1]}"${m[2] ? ` that inherits from ${m[2]}` : ''}.`,
+      `Define una clase llamada "${m[1]}"${m[2] ? ` que hereda de ${m[2]}` : ''}.`),
   },
   // JS class
   {
     pattern: /^\s*class\s+(\w+)(?:\s+extends\s+(\w+))?\s*\{?\s*$/,
-    explain: (m) => `Defines a class named "${m[1]}"${m[2] ? ` that extends ${m[2]}` : ''}.`,
+    explain: (m, lang) => t(lang,
+      `Defines a class named "${m[1]}"${m[2] ? ` that extends ${m[2]}` : ''}.`,
+      `Define una clase llamada "${m[1]}"${m[2] ? ` que extiende ${m[2]}` : ''}.`),
   },
   // console.log
   {
     pattern: /^\s*console\.(log|warn|error|info)\s*\((.+)\)\s*;?\s*$/,
-    explain: (m) => `Outputs ${m[2].trim()} to the console${m[1] !== 'log' ? ` as a ${m[1]} message` : ''}.`,
+    explain: (m, lang) => t(lang,
+      `Outputs ${m[2].trim()} to the console${m[1] !== 'log' ? ` as a ${m[1]} message` : ''}.`,
+      `Muestra ${m[2].trim()} en la consola${m[1] !== 'log' ? ` como mensaje de tipo ${m[1]}` : ''}.`),
   },
   // print
   {
     pattern: /^\s*print\s*\((.+)\)\s*$/,
-    explain: (m) => `Prints ${m[1].trim()} to the output.`,
+    explain: (m, lang) => t(lang,
+      `Prints ${m[1].trim()} to the output.`,
+      `Imprime ${m[1].trim()} en la salida.`),
   },
   // return
   {
     pattern: /^\s*return\s+(.+?)\s*;?\s*$/,
-    explain: (m) => `Returns the value ${m[1].trim()} from the function.`,
+    explain: (m, lang) => t(lang,
+      `Returns the value ${m[1].trim()} from the function.`,
+      `Devuelve el valor ${m[1].trim()} desde la función.`),
   },
   // if (JS)
   {
     pattern: /^\s*if\s*\((.+)\)\s*\{?\s*$/,
-    explain: (m) => `Checks if the condition ${m[1].trim()} is true.`,
+    explain: (m, lang) => t(lang,
+      `Checks if the condition ${m[1].trim()} is true.`,
+      `Revisa si la condición ${m[1].trim()} es verdadera.`),
   },
   // if (Python)
   {
     pattern: /^\s*if\s+(.+)\s*:\s*$/,
-    explain: (m) => `Checks if the condition ${m[1].trim()} is true.`,
+    explain: (m, lang) => t(lang,
+      `Checks if the condition ${m[1].trim()} is true.`,
+      `Revisa si la condición ${m[1].trim()} es verdadera.`),
   },
   // else if / elif
   {
     pattern: /^\s*(?:}\s*)?else\s+if\s*\((.+)\)\s*\{?\s*$|^\s*elif\s+(.+)\s*:\s*$/,
-    explain: (m) => `Otherwise, checks if ${(m[1] || m[2]).trim()} is true.`,
+    explain: (m, lang) => t(lang,
+      `Otherwise, checks if ${(m[1] || m[2]).trim()} is true.`,
+      `Si no, revisa si ${(m[1] || m[2]).trim()} es verdadera.`),
   },
   // else
   {
     pattern: /^\s*(?:}\s*)?else\s*[:{]?\s*$/,
-    explain: () => `Runs this block if none of the previous conditions were true.`,
+    explain: (_m, lang) => t(lang,
+      `Runs this block if none of the previous conditions were true.`,
+      `Ejecuta este bloque si ninguna de las condiciones anteriores fue verdadera.`),
   },
   // for (JS)
   {
     pattern: /^\s*for\s*\((.+)\)\s*\{?\s*$/,
-    explain: (m) => `Starts a for loop with: ${m[1].trim()}.`,
+    explain: (m, lang) => t(lang,
+      `Starts a for loop with: ${m[1].trim()}.`,
+      `Empieza un bucle for con: ${m[1].trim()}.`),
   },
   // for...of / for...in (JS)
   {
     pattern: /^\s*for\s*\(\s*(?:let|const|var)\s+(\w+)\s+(of|in)\s+(.+?)\s*\)\s*\{?\s*$/,
-    explain: (m) => `Loops through each item "${m[1]}" ${m[2]} ${m[3].trim()}.`,
+    explain: (m, lang) => t(lang,
+      `Loops through each item "${m[1]}" ${m[2]} ${m[3].trim()}.`,
+      `Recorre cada ${m[2] === 'of' ? 'elemento' : 'clave'} "${m[1]}" de ${m[3].trim()}.`),
   },
   // for (Python)
   {
     pattern: /^\s*for\s+(\w+)\s+in\s+(.+)\s*:\s*$/,
-    explain: (m) => `Loops through each "${m[1]}" in ${m[2].trim()}.`,
+    explain: (m, lang) => t(lang,
+      `Loops through each "${m[1]}" in ${m[2].trim()}.`,
+      `Recorre cada "${m[1]}" en ${m[2].trim()}.`),
   },
   // while (JS)
   {
     pattern: /^\s*while\s*\((.+)\)\s*\{?\s*$/,
-    explain: (m) => `Repeats the following block while ${m[1].trim()} is true.`,
+    explain: (m, lang) => t(lang,
+      `Repeats the following block while ${m[1].trim()} is true.`,
+      `Repite el siguiente bloque mientras ${m[1].trim()} sea verdadera.`),
   },
   // while (Python)
   {
     pattern: /^\s*while\s+(.+)\s*:\s*$/,
-    explain: (m) => `Repeats the following block while ${m[1].trim()} is true.`,
+    explain: (m, lang) => t(lang,
+      `Repeats the following block while ${m[1].trim()} is true.`,
+      `Repite el siguiente bloque mientras ${m[1].trim()} sea verdadera.`),
   },
   // import (JS)
   {
     pattern: /^\s*import\s+(.+)/,
-    explain: (m) => `Imports ${m[1].replace(/;?\s*$/, '').trim()}.`,
+    explain: (m, lang) => t(lang,
+      `Imports ${m[1].replace(/;?\s*$/, '').trim()}.`,
+      `Importa ${m[1].replace(/;?\s*$/, '').trim()}.`),
   },
   // import (Python)
   {
     pattern: /^\s*from\s+(\w+)\s+import\s+(.+)\s*$/,
-    explain: (m) => `Imports ${m[2].trim()} from the ${m[1]} module.`,
+    explain: (m, lang) => t(lang,
+      `Imports ${m[2].trim()} from the ${m[1]} module.`,
+      `Importa ${m[2].trim()} desde el módulo ${m[1]}.`),
   },
   // try/catch
   {
     pattern: /^\s*try\s*[:{]\s*$/,
-    explain: () => `Begins a try block - the code inside will be tested for errors.`,
+    explain: (_m, lang) => t(lang,
+      `Begins a try block - the code inside will be tested for errors.`,
+      `Empieza un bloque try. El código de adentro se revisa por si hay errores.`),
   },
   {
     pattern: /^\s*(?:}\s*)?catch\s*\((\w+)\)\s*\{?\s*$/,
-    explain: (m) => `Catches any error (stored in "${m[1]}") thrown by the try block.`,
+    explain: (m, lang) => t(lang,
+      `Catches any error (stored in "${m[1]}") thrown by the try block.`,
+      `Atrapa cualquier error (guardado en "${m[1]}") que lance el bloque try.`),
   },
   {
     pattern: /^\s*except\s*(?:(\w+))?.*:\s*$/,
-    explain: (m) => `Catches${m[1] ? ` ${m[1]}` : ''} errors from the try block.`,
+    explain: (m, lang) => t(lang,
+      `Catches${m[1] ? ` ${m[1]}` : ''} errors from the try block.`,
+      `Atrapa los errores${m[1] ? ` de tipo ${m[1]}` : ''} del bloque try.`),
   },
   // closing brace
   {
     pattern: /^\s*\}\s*;?\s*$/,
-    explain: () => `End of code block.`,
+    explain: (_m, lang) => t(lang, `End of code block.`, `Fin del bloque de código.`),
   },
 ];
 
-function explainLine(line: string): string {
+function explainLine(line: string, lang: Language): string {
   const trimmed = line.trim();
 
   if (!trimmed) return '';
-  if (/^\s*(\/\/|#)\s*/.test(trimmed)) return `This is a comment: ${trimmed.replace(/^\s*(\/\/|#)\s*/, '').trim()}`;
-  if (/^\s*\/\*/.test(trimmed)) return 'Start of a multi-line comment.';
-  if (/^\s*\*\//.test(trimmed)) return 'End of a multi-line comment.';
+  if (/^\s*(\/\/|#)\s*/.test(trimmed)) {
+    const comment = trimmed.replace(/^\s*(\/\/|#)\s*/, '').trim();
+    return t(lang, `This is a comment: ${comment}`, `Este es un comentario: ${comment}`);
+  }
+  if (/^\s*\/\*/.test(trimmed)) return t(lang, 'Start of a multi-line comment.', 'Inicio de un comentario de varias líneas.');
+  if (/^\s*\*\//.test(trimmed)) return t(lang, 'End of a multi-line comment.', 'Fin de un comentario de varias líneas.');
 
   for (const lp of LINE_PATTERNS) {
     const match = line.match(lp.pattern);
-    if (match) return lp.explain(match, line);
+    if (match) return lp.explain(match, lang);
   }
 
-  return `Executes: ${trimmed}`;
+  return t(lang, `Executes: ${trimmed}`, `Ejecuta: ${trimmed}`);
 }
 
 // ── Summary generation ──────────────────────────────────────────────
 
-function generateSummary(concepts: string[], lang: string, lineCount: number): string {
-  const parts: string[] = [];
+function generateSummary(
+  concepts: ConceptRule[],
+  codeLanguage: string,
+  lineCount: number,
+  lang: Language,
+): string {
+  const ids = concepts.map((c) => c.id);
+  const labels = concepts.map((c) => c.label[lang]);
+  const plural = lineCount !== 1;
+  const spanishSnippet = codeLanguage === 'Desconocido' ? 'código' : codeLanguage;
 
-  parts.push(`This is a ${lang} snippet with ${lineCount} line${lineCount !== 1 ? 's' : ''}`);
+  let first = t(lang,
+    `This is a ${codeLanguage} snippet with ${lineCount} line${plural ? 's' : ''}`,
+    `Este es un fragmento de ${spanishSnippet} con ${lineCount} línea${plural ? 's' : ''}`);
 
-  if (concepts.length > 0) {
-    const listed = concepts.length <= 3
-      ? concepts.join(' and ')
-      : concepts.slice(0, 3).join(', ') + ', and more';
-    parts[0] += ` that uses ${listed}.`;
+  if (labels.length > 0) {
+    const listed = labels.length <= 3
+      ? labels.join(t(lang, ' and ', ' y '))
+      : labels.slice(0, 3).join(', ') + t(lang, ', and more', ' y más');
+    first += t(lang, ` that uses ${listed}.`, ` que usa ${listed}.`);
   } else {
-    parts[0] += '.';
+    first += '.';
   }
 
-  if (concepts.includes('functions') || concepts.includes('arrow functions')) {
-    parts.push('It defines reusable function(s).');
+  const parts = [first];
+  if (ids.includes('functions') || ids.includes('arrow-functions')) {
+    parts.push(t(lang, 'It defines reusable function(s).', 'Define funciones que se pueden reutilizar.'));
   }
-  if (concepts.includes('for loops') || concepts.includes('while loops')) {
-    parts.push('It includes loop(s) for repetition.');
+  if (ids.includes('for-loops') || ids.includes('while-loops')) {
+    parts.push(t(lang, 'It includes loop(s) for repetition.', 'Incluye bucles para repetir código.'));
   }
-  if (concepts.includes('conditionals')) {
-    parts.push('It makes decisions using conditional logic.');
+  if (ids.includes('conditionals')) {
+    parts.push(t(lang, 'It makes decisions using conditional logic.', 'Toma decisiones con lógica condicional.'));
   }
-  if (concepts.includes('classes')) {
-    parts.push('It defines a class for object-oriented programming.');
+  if (ids.includes('classes')) {
+    parts.push(t(lang, 'It defines a class for object-oriented programming.', 'Define una clase para programación orientada a objetos.'));
   }
 
   return parts.join(' ');
@@ -259,27 +321,33 @@ function generateSummary(concepts: string[], lang: string, lineCount: number): s
 
 // ── Main export ─────────────────────────────────────────────────────
 
-export function explainCode(code: string): CodeExplanation {
+/** Explains a code snippet. `lang` is the language of the explanation text. */
+export function explainCode(code: string, lang: Language = 'en'): CodeExplanation {
+  const unknown = t(lang, 'Unknown', 'Desconocido');
+
   if (!code || !code.trim()) {
     return {
-      language: 'Unknown',
-      summary: 'No code provided. Paste a code snippet to get an explanation.',
+      language: unknown,
+      summary: t(lang,
+        'No code provided. Paste a code snippet to get an explanation.',
+        'No hay código. Pega un fragmento de código para recibir una explicación.'),
       concepts: [],
       lines: [],
     };
   }
 
-  const language = detectLanguage(code);
+  const detected = detectLanguage(code);
+  const codeLanguage = detected === 'Unknown' ? unknown : detected;
   const concepts = detectConcepts(code);
   const rawLines = code.split('\n');
 
   const lines = rawLines.map((rawLine) => ({
     line: rawLine,
-    explanation: explainLine(rawLine),
+    explanation: explainLine(rawLine, lang),
   }));
 
   const nonEmptyCount = rawLines.filter(l => l.trim()).length;
-  const summary = generateSummary(concepts, language, nonEmptyCount);
+  const summary = generateSummary(concepts, codeLanguage, nonEmptyCount, lang);
 
-  return { language, summary, concepts, lines };
+  return { language: codeLanguage, summary, concepts: concepts.map((c) => c.label[lang]), lines };
 }
