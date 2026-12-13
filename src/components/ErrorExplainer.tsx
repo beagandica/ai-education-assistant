@@ -7,22 +7,27 @@ import './ErrorExplainer.css';
 export function ErrorExplainer() {
   const { language } = useLanguage();
   const [errorMsg, setErrorMsg] = useState('');
-  const [result, setResult] = useState<ErrorResponse | null>(null);
+  const [resultId, setResultId] = useState<string | null>(null);
+  const [fromExample, setFromExample] = useState(false);
   const [searched, setSearched] = useState(false);
 
   const allErrors = getCommonErrors(language);
+  // Look up by id so the explanation follows the current language.
+  const result = allErrors.find((err) => err.id === resultId) ?? null;
+  const inputValue = fromExample && result ? result.title : errorMsg;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = errorMsg.trim();
+    const trimmed = inputValue.trim();
     if (!trimmed) return;
-    setResult(explainError(trimmed, language));
+    setResultId(explainError(trimmed, language)?.id ?? null);
     setSearched(true);
   };
 
   const handleExample = (error: ErrorResponse) => {
     setErrorMsg(error.title);
-    setResult(error);
+    setFromExample(true);
+    setResultId(error.id);
     setSearched(true);
   };
 
@@ -32,8 +37,11 @@ export function ErrorExplainer() {
         <input
           type="text"
           className="error-explainer__input"
-          value={errorMsg}
-          onChange={(e) => setErrorMsg(e.target.value)}
+          value={inputValue}
+          onChange={(e) => {
+            setErrorMsg(e.target.value);
+            setFromExample(false);
+          }}
           placeholder={
             language === 'es'
               ? 'Pega tu mensaje de error aquí...'
@@ -44,7 +52,7 @@ export function ErrorExplainer() {
         <button
           type="submit"
           className="btn btn--primary error-explainer__btn"
-          disabled={!errorMsg.trim()}
+          disabled={!inputValue.trim()}
         >
           {language === 'es' ? 'Explicar' : 'Explain'}
         </button>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLanguage } from '../lib/i18n';
-import { getPracticeQuestions, getAvailableTopics } from '../lib/getPracticeQuestions';
+import { getPracticeQuestions, getAvailableTopics, getTopicLabel } from '../lib/getPracticeQuestions';
 import { PracticeCard } from '../components/PracticeCard';
 import { BackToHome } from '../components/BackToHome';
 
@@ -15,8 +15,24 @@ export default function PracticePage() {
     getPracticeQuestions('all', language).slice(0, QUESTIONS_PER_SESSION)
   );
   const [finished, setFinished] = useState(false);
+  const [quizLanguage, setQuizLanguage] = useState(language);
+  const [quizRound, setQuizRound] = useState(0);
 
   const topics = getAvailableTopics(language);
+
+  const startQuiz = (topic: string) => {
+    setQuestions(getPracticeQuestions(topic, language).slice(0, QUESTIONS_PER_SESSION));
+    setScore({ correct: 0, total: 0 });
+    setCurrentIndex(0);
+    setFinished(false);
+    setQuizRound((r) => r + 1);
+  };
+
+  // Questions with the same id can differ between languages, so start a new quiz on switch.
+  if (quizLanguage !== language) {
+    setQuizLanguage(language);
+    startQuiz(selectedTopic);
+  }
 
   const handleAnswer = (correct: boolean) => {
     setScore((prev) => ({
@@ -33,32 +49,11 @@ export default function PracticePage() {
     }
   };
 
-  const handleRestart = () => {
-    const newQuestions = getPracticeQuestions(selectedTopic, language).slice(0, QUESTIONS_PER_SESSION);
-    setQuestions(newQuestions);
-    setScore({ correct: 0, total: 0 });
-    setCurrentIndex(0);
-    setFinished(false);
-  };
+  const handleRestart = () => startQuiz(selectedTopic);
 
   const handleTopicChange = (topic: string) => {
     setSelectedTopic(topic);
-    const newQuestions = getPracticeQuestions(topic, language).slice(0, QUESTIONS_PER_SESSION);
-    setQuestions(newQuestions);
-    setScore({ correct: 0, total: 0 });
-    setCurrentIndex(0);
-    setFinished(false);
-  };
-
-  const topicLabels: Record<string, Record<string, string>> = {
-    all: { en: 'All', es: 'Todos' },
-    variables: { en: 'Variables', es: 'Variables' },
-    loops: { en: 'Loops', es: 'Bucles' },
-    conditionals: { en: 'Conditionals', es: 'Condicionales' },
-    functions: { en: 'Functions', es: 'Funciones' },
-    arrays: { en: 'Arrays', es: 'Arreglos' },
-    objects: { en: 'Objects', es: 'Objetos' },
-    debugging: { en: 'Debugging', es: 'Depuración' },
+    startQuiz(topic);
   };
 
   const currentQuestion = questions[currentIndex];
@@ -82,7 +77,7 @@ export default function PracticePage() {
               style={{ fontSize: '0.875rem', padding: '0.4rem 0.85rem' }}
               onClick={() => handleTopicChange(topic)}
             >
-              {topicLabels[topic]?.[language] || topic}
+              {getTopicLabel(topic, language)}
             </button>
           ))}
         </div>
@@ -132,7 +127,7 @@ export default function PracticePage() {
           </div>
         ) : currentQuestion ? (
           <PracticeCard
-            key={currentQuestion.id}
+            key={`${quizRound}-${currentQuestion.id}`}
             quiz={currentQuestion}
             onAnswer={handleAnswer}
             onNext={handleNext}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLanguage } from '../lib/i18n';
+import { getTopicLabel } from '../lib/getPracticeQuestions';
 import type { Quiz } from '../types/content';
 import './PracticeCard.css';
 
@@ -34,7 +35,7 @@ export function PracticeCard({ quiz, onAnswer, onNext, isLast }: PracticeCardPro
 
   return (
     <article className="practice-card">
-      <span className="practice-card__topic">{quiz.topic}</span>
+      <span className="practice-card__topic">{getTopicLabel(quiz.topic, language)}</span>
       <h3 className="practice-card__question">{quiz.question}</h3>
 
       <div className="practice-card__options">

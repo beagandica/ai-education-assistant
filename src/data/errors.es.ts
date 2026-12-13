@@ -303,7 +303,7 @@ else:
   },
   {
   id: 'js-max-call-stack',
-  pattern: '(?:RangeError:?\s*)?Maximum call\s*stack size exceeded',
+  pattern: '(?:RangeError:?\\s*)?Maximum call\\s*stack size exceeded',
   title: 'Maximum call stack size exceeded',
   whatItMeans: 'JavaScript trató de seguir llamando funciones hasta que se quedó sin espacio para más llamadas. Casi siempre significa que hay una cadena de llamadas que nunca termina.',
   commonCauses: [
