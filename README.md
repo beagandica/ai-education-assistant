@@ -11,8 +11,8 @@ AI Education Assistant is a beginner-friendly learning tool designed to make cod
 - 🎓 **Ask a Question** - get structured explanations for beginner coding topics
 - 💻 **Explain Code** - paste JavaScript or Python code and get line-by-line explanations
 - 🐛 **Explain Error** - input error messages and get beginner-friendly fix guidance
-- 🧠 **Practice Mode** - multiple choice quizzes on variables, loops, conditionals, functions, arrays, objects, and debugging
-- 🗺️ **Learning Paths** - guided roadmaps for problem solving, Python, web development, JavaScript, and React
+- 🧠 **Practice Mode** - multiple choice quizzes on variables, loops, conditionals, functions, arrays, objects, and debugging, with your best score per topic saved in your browser
+- 🗺️ **Learning Paths** - guided roadmaps for problem solving, Python, web development, JavaScript, and React, with steps that link to lessons and quizzes
 - 🌐 **Bilingual** - full English and Spanish support
 - 📱 **Responsive** - works on desktop, tablet, and mobile
 

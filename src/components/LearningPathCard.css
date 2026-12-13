@@ -83,3 +83,46 @@
 .learning-path-card__step-text {
   line-height: 1.4;
 }
+
+.learning-path-card__links {
+  display: flex;
+  gap: 0.35rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.learning-path-card__link {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  color: var(--color-dark);
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+.learning-path-card__link:hover {
+  color: var(--color-dark);
+}
+
+.learning-path-card__link--learn {
+  background-color: var(--color-primary-light);
+}
+
+.learning-path-card__link--learn:hover {
+  border-color: var(--color-primary);
+}
+
+.learning-path-card__link--practice {
+  background-color: var(--color-blue-light);
+}
+
+.learning-path-card__link--practice:hover {
+  border-color: var(--color-blue);
+}
+
+.learning-path-card__link:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}

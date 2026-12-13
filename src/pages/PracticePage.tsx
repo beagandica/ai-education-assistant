@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../lib/i18n';
 import { getPracticeQuestions, getAvailableTopics, getTopicLabel } from '../lib/getPracticeQuestions';
+import { readBestScores, saveBestScore } from '../lib/quizProgress';
 import { PracticeCard } from '../components/PracticeCard';
 import { BackToHome } from '../components/BackToHome';
 
@@ -8,23 +10,32 @@ const QUESTIONS_PER_SESSION = 10;
 
 export default function PracticePage() {
   const { language } = useLanguage();
-  const [selectedTopic, setSelectedTopic] = useState('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const topics = getAvailableTopics(language);
+  // Learning Path links open a topic with ?topic=id.
+  const [selectedTopic, setSelectedTopic] = useState(() => {
+    const fromUrl = searchParams.get('topic');
+    return fromUrl && topics.includes(fromUrl) ? fromUrl : 'all';
+  });
   const [score, setScore] = useState({ correct: 0, total: 0 });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [questions, setQuestions] = useState(() =>
-    getPracticeQuestions('all', language).slice(0, QUESTIONS_PER_SESSION)
+    getPracticeQuestions(selectedTopic, language).slice(0, QUESTIONS_PER_SESSION)
   );
   const [finished, setFinished] = useState(false);
   const [quizLanguage, setQuizLanguage] = useState(language);
   const [quizRound, setQuizRound] = useState(0);
+  const [bestScores, setBestScores] = useState(readBestScores);
+  const [isNewBest, setIsNewBest] = useState(false);
 
-  const topics = getAvailableTopics(language);
+  const bestScore = bestScores[selectedTopic];
 
   const startQuiz = (topic: string) => {
     setQuestions(getPracticeQuestions(topic, language).slice(0, QUESTIONS_PER_SESSION));
     setScore({ correct: 0, total: 0 });
     setCurrentIndex(0);
     setFinished(false);
+    setIsNewBest(false);
     setQuizRound((r) => r + 1);
   };
 
@@ -43,6 +54,10 @@ export default function PracticePage() {
 
   const handleNext = () => {
     if (currentIndex >= questions.length - 1) {
+      const percent = Math.round((score.correct / questions.length) * 100);
+      const previousBest = bestScores[selectedTopic];
+      setBestScores(saveBestScore(bestScores, selectedTopic, percent));
+      setIsNewBest(previousBest !== undefined && percent > previousBest);
       setFinished(true);
     } else {
       setCurrentIndex((i) => i + 1);
@@ -53,6 +68,7 @@ export default function PracticePage() {
 
   const handleTopicChange = (topic: string) => {
     setSelectedTopic(topic);
+    setSearchParams(topic === 'all' ? {} : { topic }, { replace: true });
     startQuiz(topic);
   };
 
@@ -100,6 +116,11 @@ export default function PracticePage() {
               </span>
             )}
           </span>
+          {bestScore !== undefined && (
+            <span style={{ color: 'var(--color-text-light)', fontSize: '0.9rem' }}>
+              {language === 'es' ? 'Tu mejor puntuación' : 'Your best'}: {bestScore}%
+            </span>
+          )}
         </div>
 
         {finished ? (
@@ -114,6 +135,11 @@ export default function PracticePage() {
               {score.correct}/{questions.length}
               {' '}({Math.round((score.correct / questions.length) * 100)}%)
             </p>
+            {isNewBest && (
+              <p style={{ fontWeight: 700, color: 'var(--color-success)', marginBottom: '0.25rem' }}>
+                {language === 'es' ? '🎉 ¡Nueva mejor puntuación!' : '🎉 New best score!'}
+              </p>
+            )}
             <p style={{ color: 'var(--color-text-light)', marginBottom: '1.5rem' }}>
               {score.correct === questions.length
                 ? (language === 'es' ? '¡Perfecto! Dominaste todas las preguntas.' : 'Perfect! You nailed every question.')
