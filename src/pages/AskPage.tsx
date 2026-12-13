@@ -8,18 +8,20 @@ import type { TopicResponse } from '../types/content';
 
 export default function AskPage() {
   const { language } = useLanguage();
-  const [result, setResult] = useState<TopicResponse | null>(null);
+  const [resultId, setResultId] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
 
   const allTopics = getAllTopics(language);
+  // Look up by id so the answer follows the current language.
+  const result = allTopics.find((t) => t.id === resultId) ?? null;
 
   const handleSubmit = (query: string) => {
-    setResult(explainQuestion(query, language));
+    setResultId(explainQuestion(query, language)?.id ?? null);
     setSearched(true);
   };
 
-  const handleTopicClick = (topic: string) => {
-    setResult(explainQuestion(topic, language));
+  const handleTopicClick = (topicId: string) => {
+    setResultId(topicId);
     setSearched(true);
   };
 
@@ -58,7 +60,7 @@ export default function AskPage() {
                 key={t.id}
                 className={`btn ${result?.id === t.id ? 'btn--primary' : 'btn--outline'}`}
                 style={{ fontSize: '0.875rem', padding: '0.4rem 0.85rem' }}
-                onClick={() => handleTopicClick(t.topic)}
+                onClick={() => handleTopicClick(t.id)}
               >
                 {t.topic}
               </button>

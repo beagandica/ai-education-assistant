@@ -8,7 +8,7 @@ interface LanguageContextType {
 
 const STORAGE_KEY = 'ai-edu-language';
 
-export const LanguageContext = createContext<LanguageContextType>({
+const LanguageContext = createContext<LanguageContextType>({
   language: 'en',
   setLanguage: () => {},
 });
@@ -49,8 +49,4 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       {children}
     </LanguageContext.Provider>
   );
-}
-
-export function getLocalizedData<T>(enData: T, esData: T, language: Language): T {
-  return language === 'es' ? esData : enData;
 }

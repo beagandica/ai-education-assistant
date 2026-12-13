@@ -17,8 +17,8 @@ function shuffle<T>(array: T[]): T[] {
 }
 
 /**
- * Returns quiz questions filtered by topic.
- * If topic is 'all', returns all quizzes in shuffled order.
+ * Returns quiz questions filtered by topic, in shuffled order.
+ * If topic is 'all', returns all quizzes.
  */
 export function getPracticeQuestions(
   topic: string,
@@ -31,7 +31,23 @@ export function getPracticeQuestions(
   }
 
   const normalized = topic.toLowerCase().trim();
-  return quizzes.filter(q => q.topic.toLowerCase() === normalized);
+  return shuffle(quizzes.filter(q => q.topic.toLowerCase() === normalized));
+}
+
+const TOPIC_LABELS: Record<string, Record<Language, string>> = {
+  all: { en: 'All', es: 'Todos' },
+  variables: { en: 'Variables', es: 'Variables' },
+  loops: { en: 'Loops', es: 'Bucles' },
+  conditionals: { en: 'Conditionals', es: 'Condicionales' },
+  functions: { en: 'Functions', es: 'Funciones' },
+  arrays: { en: 'Arrays', es: 'Arreglos' },
+  objects: { en: 'Objects', es: 'Objetos' },
+  debugging: { en: 'Debugging', es: 'Depuración' },
+};
+
+/** Returns the display name of a quiz topic in the given language. */
+export function getTopicLabel(topic: string, language: Language = 'en'): string {
+  return TOPIC_LABELS[topic]?.[language] ?? topic;
 }
 
 /** Returns the list of unique quiz topics available for the given language. */

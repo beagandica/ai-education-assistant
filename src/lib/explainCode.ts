@@ -63,7 +63,7 @@ const CONCEPT_RULES: ConceptRule[] = [
   { name: 'DOM manipulation',     pattern: /document\.(getElementById|querySelector|createElement)/ },
   { name: 'array methods',        pattern: /\.(map|filter|reduce|forEach|find|some|every)\s*\(/ },
   { name: 'spread / rest',        pattern: /\.{3}\w+/ },
-  { name: 'destructuring',        pattern: /(?:const|let|var)\s*[\[{]/ },
+  { name: 'destructuring',        pattern: /(?:const|let|var)\s*[[{]/ },
 ];
 
 function detectConcepts(code: string): string[] {
